@@ -1,153 +1,45 @@
-<!doctype html>
-<html class="no-js" lang="en" dir="ltr">
-<!-- Font Awesome -->
-  <script src="https://kit.fontawesome.com/f4b1497183.js" crossorigin="anonymous"></script>
-  <head>
-    <meta charset="utf-8">
-    <meta http-equiv="x-ua-compatible" content="ie=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Evan Pfeifer</title>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evan Pfeifer</title>
+<meta name="description" content="Evan Pfeifer's personal site, built as a command-driven market terminal. Type EVAN PFEIFER DES and press Enter, or click the function keys.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="terminal/term.css">
+</head>
+<body>
+<div id="term">
+  <header id="top">
+    <div id="brand"><b>PFEIFER</b> TERMINAL</div>
+    <div id="clocks" aria-label="World market clocks"></div>
+  </header>
 
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css?family=Cutive+Mono&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Karla&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
-
-    <!-- Link to Foundation CSS and CSS override (app.css) -->
-    <link rel="stylesheet" href="css/foundation.css">
-    <link rel="stylesheet" href="css/app.css">
-  </head>
-  <body id="the-body">
-    <div class="off-canvas-wrapper">
-      <div class="off-canvas position-left" id="mobile-menu" data-off-canvas>
-        <ul class="vertical menu" data-magellan>
-          <li><a href="https://evanpfeifer.github.io">Home</a></li>
-          <li><a href="projects">Projects</a></li>
-          <li><a href="articles">Articles</a></li>
-        </ul>
-      </div>
-
-
-
-<!-- *********************** MOBILE NAVIGATION *********************** -->
-    <div class="off-canvas-content" data-off-canvas-content>
-      <div class="title-bar show-for-small-only" data-sticky data-top-anchor="the-body:top" data-options="marginTop: 0; stickyOn: small;">
-        <div class="title-bar-left">
-          <div class="mobile-menu-button">
-            <button class="menu-icon" type="button" data-open="mobile-menu"></button>
-            <span class="title-bar-title">MENU</span>
-          </div>
-            <div class="top-bar-right-mobile">
-              <ul class="menu menu-hover-lines logos">
-                <li><a class="linkedin" href="https://www.linkedin.com/in/evan-pfeifer/" target="_blank"><i class="fab fa-linkedin fa-4x"></i></a></li>
-                <li><a class="github" href="https://github.com/evanpfeifer" target="_blank"><i class="fab fa-github fa-4x"></i></a></li>
-                <li><a class="email" href="mailto:evanpfeifer@berkeley.edu"><i class="fas fa-envelope-square fa-4x"></i></a></li>
-              </ul>
-            </div>
-        </div>
-      </div>
-  	</div>
-
-
-
-<!-- *********************** DESKTOP NAVIGATION *********************** -->
-    <nav class="top-bar-container hide-for-small-only" data-sticky-container>
-      <div class="sticky sticky-topbar" data-sticky data-top-anchor="the-body:top" data-options="marginTop: 0; stickyOn: small;">
-        <div class="top-bar">
-          <div class="wrap">
-            <div class="top-bar-left">
-              <ul class="menu menu-hover-lines" data-magellan>
-                <li><a class="menu-options" href="https://evanpfeifer.github.io">Home</a></li>
-                <li><a class="menu-options" href="https://evanpfeifer.github.io/projects">Projects</a></li>
-                <li><a class="menu-options" href="https://evanpfeifer.github.io/articles">Articles</a></li>
-              </ul>
-            </div>
-            <div class="top-bar-right">
-              <ul class="menu menu-hover-lines logos">
-                <li><a class="linkedin" href="https://www.linkedin.com/in/evan-pfeifer/" target="_blank"><i class="fab fa-linkedin fa-4x"></i></a></li>
-                <li><a class="github" href="https://github.com/evanpfeifer" target="_blank"><i class="fab fa-github fa-4x"></i></a></li>
-                <li><a class="email" href="mailto:evanpfeifer@berkeley.edu"><i class="fas fa-envelope-square fa-4x"></i></a></li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </div>
-    </nav>
-
-
-
-
-<!-- *********************** HERO SECTION *********************** -->
-    <section class="hero">
-      <!-- <img src="down_arrow.png" style="vertical-align:,middle"> -->
-      <div class="wrap">
-      </div>
-    </section>
-
-
-
-<!-- *********************** MAIN SECTION *********************** -->
-
-    <section class="main" id="main">
-      <!-- Experience -->
-      <div class="about" id="About">
-        <div class="wrap grid-x">
-          <div class="cell">
-            <div class="about-title">
-              <h1 style="font-family: 'Karla', sans-serif;">Work History</h1>
-            </div>
-            <p>I’m currently a junior at UC Berkeley pursuing a double major in computer science and economics. I'm particularly interested in building products that empower data-backed decision making. A few of my previous experiences are listed below:</p>
-            <hr>
-            <ul>
-              <li><b>NeoVector (Present):</b> Currently working on automating the process of placing trades and building a front-facing UI for trade information for algorithmic trading startup NeoVector.</li>
-              <li><b>Humana (Summer 2021):</b> Employed popular big data tools like Apache Spark to refactor data pipelines that handle health record data for millions of Humana members.</li>
-              <li><b>UC Berkeley & BART (Winter 2021):</b> Utilized traincar and weather data to create Splunk dashboards designed to alert maintenance teams of potential service outages.</li>
-              <li><b>Vermilion Energy (Summer 2020):</b> Developed a BI analytics tool for oil reserves reports, replacing the old system of pdf reports.</li>
-            </ul>
-          </div>
-        </div>
-      </div>
-
-      <!-- My Approach to Life -->
-      <div class="about" id="About">
-        <div class="wrap grid-x">
-          <div class="cell">
-            <div class="about-title">
-              <h1 style="font-family: 'Karla', sans-serif;">My Approach to Life</h1>
-            </div>
-            <hr>
-            <p>Beyond my resume, I am a 70s rock music connoisseur, breakfast cereal savant, and undeniable golf addict. Aside from my aforementioned passions, three driving factors steer my life:</p>
-            <ul>
-              <li><strong>I love being curious. </strong>Coming from a place of openness and genuine interest builds my inquisitiveness. I am particularly passionate about the intersection of economics and computing, and hope to
-                find a place where I can exercise my curiosity on the forefront of technological innovation.</li>
-              <li><strong>I love learning from interesting people. </strong>I find that unbridled passion, a
-                distinct perspective, or even a good story are among the hallmarks of fascinating people. In my
-                experience, these people can have a profound impact on the way I think about goals and encounter
-                hurdles. In all I do, I strive to be a little bit more like the interesting people I have met.</li>
-              <li><strong>I love solving challenging problems. </strong>Like weightlifting, you grow stronger 
-                under resistance and pressure, not safety and comfort. I believe that the more persevering, perceptive, 
-                and capable you are, the more you enjoy a perplexing problem; challenges are energizing. Taking the 
-                plunge out of my comfort zone has improved my data science and computing skills, and had made me a 
-                better learner and team contributor.</li>
-            </ul>
-            <p>I consider myself lucky to have had the chance to learn from world-class researchers and be exposed to so many brilliant individuals so early in my learning journey. I’m always interested in opportunities to pay it forward or exercise my passion for economics and computing.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- FOOTER -->
-    <footer>
-    </footer>
-
-
+  <form id="cmd" autocomplete="off">
+    <label for="in" id="loaded">NO SECURITY</label>
+    <div id="field">
+      <input id="in" type="text" spellcheck="false" autocapitalize="characters" aria-label="Command" placeholder="Type a command, e.g. EVAN PFEIFER DES">
+      <ul id="ac" role="listbox" hidden></ul>
     </div>
-    </div>
+    <button id="go" type="submit">GO</button>
+  </form>
 
+  <div id="pane"><span>1</span><b id="pname">Home</b><i>PFEIFER TERMINAL</i></div>
 
-    <script src="js/vendor/jquery.js"></script>
-    <script src="js/vendor/what-input.js"></script>
-    <script src="js/vendor/foundation.js"></script>
-    <script src="js/app.js"></script>
-  </body>
+  <main id="screen" tabindex="-1" aria-live="polite">
+    <noscript>
+      <h1>Evan Pfeifer</h1>
+      <p>This site runs as an interactive terminal and needs JavaScript. You can reach me on
+      <a href="https://www.linkedin.com/in/evan-pfeifer/">LinkedIn</a> or
+      <a href="https://github.com/evanpfeifer">GitHub</a>.</p>
+    </noscript>
+  </main>
+
+  <nav id="fkeys" aria-label="Function keys"></nav>
+</div>
+<script src="terminal/data.js"></script>
+<script src="terminal/term.js"></script>
+</body>
 </html>
