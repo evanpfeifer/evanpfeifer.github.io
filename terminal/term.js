@@ -141,6 +141,7 @@
     }
     current = sec;
     loadedEl.textContent = sec.type === "PERSON" ? sec.name : sec.id + " PROJ";
+    $("pname").textContent = (sec.type === "PERSON" ? sec.name : sec.id) + " " + fn + " · " + f.desc;
     show(f.run(sec));
     if (fn === "WCLK") tick();
     try { history.replaceState(null, "", "#" + (sec === secs[0] ? "" : sec.id + "-") + fn.toLowerCase()); } catch (e) {}
@@ -243,14 +244,32 @@
     const [a, b] = h.split("-");
     return b ? `${a} ${b}` : `EVAN PFEIFER ${a}`;
   };
+  // ---- daily quote: quote.json is refreshed each morning by a GitHub Action ----
+  const dayIndex = () => { const d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5); };
+  async function quote() {
+    try {
+      const r = await fetch("quote.json", { cache: "no-cache" });
+      if (r.ok) { const q = await r.json(); if (q.text) return q; }
+    } catch (e) {}
+    return S.quotes[dayIndex() % S.quotes.length];
+  }
+  function landing() {
+    loadedEl.textContent = "NO SECURITY";
+    $("pname").textContent = "Home";
+    show(`<div class="landing"><figure><blockquote id="qt">&nbsp;</blockquote><figcaption id="qa"></figcaption></figure>
+      <p class="hint">EVAN PFEIFER DES &lt;GO&gt; &nbsp;·&nbsp; HELP &lt;GO&gt;</p></div>`);
+    input.value = "EVAN PFEIFER DES";
+    quote().then((q) => {
+      const t = $("qt"), a = $("qa");
+      if (!t) return;
+      t.textContent = q.text;
+      a.textContent = "— " + q.author;
+      if (q.source) a.insertAdjacentHTML("beforeend", ` <a class="src" href="https://zenquotes.io/" target="_blank" rel="noopener">via ZenQuotes</a>`);
+    });
+  }
+
   const start = fromHash();
   if (start) run(start);
-  else {
-    loadedEl.textContent = "NO SECURITY";
-    show(`<div class="hdr"><h1>Welcome</h1><span class="ty">Press Enter to begin</span></div>
-      <p>This is my personal site, built as a market terminal. Press <b>Enter</b> to run the command below, or type <b>HELP</b> for a guide.</p>
-      <h2>Start here</h2>${menuButtons(["DES", "PORT", "HELP"])}`);
-    input.value = "EVAN PFEIFER DES";
-  }
+  else landing();
   input.focus({ preventScroll: true });
 }

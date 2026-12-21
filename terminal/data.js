@@ -57,6 +57,17 @@ window.SITE = {
     { date: "2021", title: "Post-COVID Bucket List", page: "postCovidBucketListArticle.html" }
   ],
 
+  // Fallback quotes, used when quote.json can't be loaded. One per day, in order.
+  quotes: [
+    { text: "The four most dangerous words in investing are: 'This time it's different.'", author: "Sir John Templeton" },
+    { text: "The stock market is a device for transferring money from the impatient to the patient.", author: "Warren Buffett" },
+    { text: "Markets can remain irrational longer than you can remain solvent.", author: "Attributed to John Maynard Keynes" },
+    { text: "Risk comes from not knowing what you're doing.", author: "Warren Buffett" },
+    { text: "In the short run, the market is a voting machine but in the long run, it is a weighing machine.", author: "Benjamin Graham" },
+    { text: "The trend is your friend until the end when it bends.", author: "Ed Seykota" },
+    { text: "Know what you own, and know why you own it.", author: "Peter Lynch" }
+  ],
+
   // World clocks in the status bar. Market hours are local exchange time.
   clocks: [
     { code: "NY", tz: "America/New_York", open: "09:30", close: "16:00" },

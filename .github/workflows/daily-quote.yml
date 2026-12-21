@@ -1,0 +1,28 @@
+name: Daily quote
+
+on:
+  schedule:
+    - cron: "15 9 * * *" # 9:15 UTC, before the New York open
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  quote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch today's quote from ZenQuotes
+        run: |
+          curl -sf https://zenquotes.io/api/today -o raw.json
+          jq '{text: .[0].q, author: .[0].a, date: (now | strftime("%Y-%m-%d")), source: "ZenQuotes.io"}' raw.json > quote.json
+          rm raw.json
+          test "$(jq -r .text quote.json)" != "null"
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add quote.json
+          git diff --cached --quiet || git commit -m "Daily quote $(date -u +%F)"
+          git push
