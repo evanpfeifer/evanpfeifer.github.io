@@ -137,6 +137,9 @@ table.news td:first-child { width: 2.5em; }
 @media (max-width: 600px) {
   #loaded { display: none; }
   #brand { width: 100%; }
+  #clocks { width: 100%; flex-wrap: nowrap; justify-content: space-between; gap: 0 2vw; font-size: clamp(10px, 3.4vw, 15px); }
+  .clk { gap: 1.2vw; white-space: nowrap; }
+  .clk span { font-size: 0.85em; }
 }
 @media (prefers-reduced-motion: no-preference) {
   #in { caret-shape: block; }
