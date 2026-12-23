@@ -25,7 +25,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 /* status bar */
 #top { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: space-between; padding: 8px 16px; background: #000; border-bottom: 1px solid var(--line); }
 #brand { color: var(--dim); letter-spacing: .02em; text-decoration: none; }
-#brand:hover b { text-decoration: underline; }
+#brand:hover { color: var(--ink); }
 #brand b { color: var(--acc); font-weight: 600; }
 #clocks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .clk { display: flex; gap: 6px; align-items: baseline; font-variant-numeric: tabular-nums; }
