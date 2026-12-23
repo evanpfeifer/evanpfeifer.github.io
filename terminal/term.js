@@ -277,11 +277,27 @@
     } catch (e) {}
     return S.quotes[dayIndex() % S.quotes.length];
   }
+  // First visit date, kept only in this visitor's browser.
+  function sinceLine() {
+    let first = null;
+    try {
+      first = localStorage.getItem("evanberg-first-visit");
+      if (!first) {
+        const d = new Date();
+        localStorage.setItem("evanberg-first-visit", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+        return "Welcome, new visitor.";
+      }
+    } catch (e) { return "Welcome, new visitor."; }
+    const [y, m] = first.split("-").map(Number);
+    const label = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    return `Thank you for being a visitor since ${label}.`;
+  }
   function landing() {
     loadedEl.textContent = "READY ▸";
     $("pname").textContent = "Home";
     show(`<div class="landing"><figure><blockquote id="qt">&nbsp;</blockquote><figcaption id="qa"></figcaption></figure>
-      <p class="hint">EVAN PFEIFER DES &lt;GO&gt; &nbsp;·&nbsp; HELP &lt;GO&gt;</p></div>`);
+      <p class="hint">EVAN PFEIFER DES &lt;GO&gt; &nbsp;·&nbsp; HELP &lt;GO&gt;</p>
+      <p class="since">${esc(sinceLine())}</p></div>`);
     input.value = "EVAN PFEIFER DES";
     quote().then((q) => {
       const t = $("qt"), a = $("qa");
