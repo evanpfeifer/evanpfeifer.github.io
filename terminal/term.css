@@ -103,6 +103,7 @@ td.now { color: var(--up); }
 .landing figcaption { color: var(--acc); }
 .landing .src { color: #5c6169; font-size: 12px; margin-left: 8px; }
 .landing .hint { color: #5c6169; font-size: 13px; }
+table.news td:first-child { width: 2.5em; }
 .err { color: var(--down); }
 
 /* function keys */

@@ -27,6 +27,7 @@
     CN:   { desc: "Company news: articles and writing", on: ["PERSON"], run: cn },
     MSG:  { desc: "Message: email and links", on: ["PERSON"], run: msg },
     WCLK: { desc: "World clock", on: null, run: wclk },
+    TOP:  { desc: "Top stories from Hacker News", on: null, run: top, after: topLoad },
     MENU: { desc: "All functions for the loaded security", on: null, run: menu },
     HELP: { desc: "How to use this terminal", on: null, run: help }
   };
@@ -99,6 +100,28 @@
       <div class="big-clocks" id="bigclocks"></div>`;
   }
 
+  // ---- TOP: Hacker News ----
+  const ago = (t) => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "news.ycombinator.com"; } };
+  function top() {
+    return `<div class="hdr"><h1>Top stories</h1><span class="fn">TOP</span><span class="ty">Hacker News · live</span></div>
+      <div id="topbox"><p class="dim">Loading headlines…</p></div>`;
+  }
+  async function topLoad() {
+    const box = $("topbox");
+    try {
+      const ids = (await (await fetch("https://hacker-news.firebaseio.com/v0/topstories.json")).json()).slice(0, 30);
+      const items = await Promise.all(ids.map((id) => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then((r) => r.json())));
+      if (!$("topbox")) return;
+      $("topbox").innerHTML = `<div style="overflow-x:auto"><table class="news"><thead><tr><th>#</th><th>Headline</th><th>Pts</th><th>Age</th><th></th></tr></thead><tbody>${items.filter(Boolean).map((it, i) => {
+        const disc = `https://news.ycombinator.com/item?id=${encodeURIComponent(it.id)}`;
+        return `<tr><td class="dim">${i + 1}</td><td>${link(it.url || disc, it.title)}<div class="dim">${esc(host(it.url || disc))}</div></td><td class="tk">${esc(it.score ?? "")}</td><td class="dim">${esc(ago(it.time))}</td><td>${link(disc, (it.descendants ?? 0) + " cmts")}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+    } catch (e) {
+      if (box) box.innerHTML = `<p class="err">Couldn't reach Hacker News right now. Try again in a minute.</p>`;
+    }
+  }
+
   function menuButtons(list) {
     return `<div class="menu">${list.map((f) => `<button type="button" data-cmd="${f}"><b>${f}</b><span>${esc(FUNCS[f].desc)}</span></button>`).join("")}</div>`;
   }
@@ -144,6 +167,7 @@
     $("pname").textContent = (sec.type === "PERSON" ? sec.name : sec.id) + " " + fn + " · " + f.desc;
     show(f.run(sec));
     if (fn === "WCLK") tick();
+    if (f.after) f.after(sec);
     try { history.replaceState(null, "", "#" + (sec === secs[0] ? "" : sec.id + "-") + fn.toLowerCase()); } catch (e) {}
   }
   const show = (html) => { screen.innerHTML = html; screen.scrollTop = 0; };
