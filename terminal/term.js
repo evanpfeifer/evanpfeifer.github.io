@@ -202,7 +202,7 @@
       return;
     }
     const q = qz.questions[i];
-    box.innerHTML = `<div class="qhead"><span>Question ${i + 1} of ${n}</span><span>Score <b>${total}</b></span></div>
+    box.innerHTML = `<div class="qhead"><span>Question ${i + 1} of ${n}</span><span>Score <b id="qscore">${total}</b></span></div>
       <div class="qbar"><i id="qfill"></i></div><p class="dim" id="qpts">${QMAX} points</p>
       <div class="q"><p class="dim">${esc(q.category)}</p><p class="qq"><b>${esc(q.question)}</b></p>
       <div class="opts">${q.opts.map((o) => `<button type="button" data-q="${i}" data-a="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>${credit}`;
@@ -225,6 +225,7 @@
     const q = qz.questions[i], left = Math.max(0, QTIME - (performance.now() - qStart) / 1000);
     const pts = a === q.correct && left > 0 ? qPoints(left) : 0;
     st.ans.push({ a, pts }); store.set(qKey(), st);
+    const sc = $("qscore"); if (sc) sc.textContent = st.ans.reduce((t, x) => t + x.pts, 0);
     document.querySelectorAll("#qzbox [data-q]").forEach((b) => {
       b.disabled = true;
       if (b.dataset.a === q.correct) b.classList.add("right"); else if (b.dataset.a === a) b.classList.add("wrong");
