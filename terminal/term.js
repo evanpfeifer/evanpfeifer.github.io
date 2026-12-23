@@ -162,6 +162,7 @@
   let qz = null;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   function quiz() {
+    qPlaying = false; clearInterval(qTimer);
     return `<div class="hdr"><h1>Weekly quiz</h1><span class="fn">QUIZ</span><span class="ty" id="qzweek">Ten questions, new every Monday</span></div>
       <div id="qzbox"><p class="dim">Loading questions…</p></div>`;
   }
@@ -182,7 +183,7 @@
   }
   // One question at a time. A correct answer scores 10 to 30 points depending on speed (max 300).
   const QTIME = 20, QMAX = 30, QMIN = 10;
-  let qTimer = null, qStart = 0;
+  let qTimer = null, qStart = 0, qPlaying = false;
   const qKey = () => "quiz-v2-" + qz.week;
   function drawQuiz() {
     const box = $("qzbox"); if (!box) return;
@@ -199,6 +200,15 @@
         <p>${right} of ${n} correct. Come back Monday for a new set.</p>
         <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Pts</th></tr></thead><tbody>${qz.questions.map((q, k) =>
           `<tr><td class="dim">${k + 1}</td><td>${esc(q.question)}</td><td class="${st.ans[k].pts ? "now" : "dim"}">${esc(q.correct)}</td><td class="tk">${st.ans[k].pts}</td></tr>`).join("")}</tbody></table></div>${credit}`;
+      return;
+    }
+    if (!qPlaying) {
+      if (pn) pn.textContent = "QUIZ · Start";
+      box.innerHTML = `<div class="intro"><p class="qq"><b>${n} questions. ${QTIME} seconds each. Up to ${n * QMAX} points.</b></p>
+        <p>A correct answer is worth up to ${QMAX} points, and the faster you answer, the more you get. The clock only runs while a question is on screen.</p>
+        ${i ? `<p class="dim">You're on question ${i + 1} with ${total} points so far.</p>` : ""}
+        <button type="button" class="next" data-play="1">${i ? "Continue ▸" : "Play ▸"}</button></div>${credit}`;
+      box.querySelector("[data-play]").focus({ preventScroll: true });
       return;
     }
     const q = qz.questions[i];
@@ -240,6 +250,7 @@
     if (!qz) return;
     const b = e.target.closest("[data-q]");
     if (b && !b.disabled) return answer(+b.dataset.q, b.dataset.a);
+    if (e.target.closest("[data-play]")) { qPlaying = true; drawQuiz(); return; }
     if (e.target.closest("[data-next]")) { drawQuiz(); screen.scrollTop = 0; }
   });
 
