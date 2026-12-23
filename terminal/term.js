@@ -89,6 +89,7 @@
 
   function cn() {
     const rows = S.news.map((a) => `<tr><td class="dim">${esc(a.date)}</td><td>${link(a.page, a.title)}</td></tr>`).join("");
+    if (!S.news.length) return header(S.owner.name, "CN", "PERSON") + `<p class="dim">Nothing yet. Check back soon.</p>`;
     return header(S.owner.name, "CN", "PERSON") + `<table><thead><tr><th>Date</th><th>Headline</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 

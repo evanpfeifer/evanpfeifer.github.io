@@ -52,10 +52,10 @@ window.SITE = {
   ],
 
   // Articles, shown by CN.
-  news: [
-    { date: "2021", title: "Golf Has an Image Problem", page: "golfImageArticle.html" },
-    { date: "2021", title: "Post-COVID Bucket List", page: "postCovidBucketListArticle.html" }
-  ],
+  // Articles are hidden for now; add entries back here to show them again, e.g.
+  // { date: "2021", title: "Golf Has an Image Problem", page: "golfImageArticle.html" },
+  // { date: "2021", title: "Post-COVID Bucket List", page: "postCovidBucketListArticle.html" }
+  news: [],
 
   // Fallback quotes, used when quote.json can't be loaded. One per day, in order.
   quotes: [
