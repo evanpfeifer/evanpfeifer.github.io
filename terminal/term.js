@@ -383,8 +383,7 @@
       const t = $("qt"), a = $("qa");
       if (!t) return;
       t.textContent = q.text.trim().replace(/^["“]+|["”]+$/g, "");
-      a.textContent = "— " + q.author;
-      if (q.source) a.insertAdjacentHTML("beforeend", ` <a class="src" href="https://zenquotes.io/" target="_blank" rel="noopener">via ZenQuotes</a>`);
+      a.innerHTML = "— " + (q.source ? `<a href="https://zenquotes.io/" target="_blank" rel="noopener" title="Quote of the day from ZenQuotes">${esc(q.author)}</a>` : esc(q.author));
     });
   }
 
