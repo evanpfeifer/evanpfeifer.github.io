@@ -183,7 +183,7 @@
     drawQuiz();
   }
   // One question at a time. A correct answer scores 10 to 30 points depending on speed (max 300).
-  const QTIME = 20, QMAX = 30, QMIN = 10;
+  const QTIME = 30, QMAX = 30, QMIN = 10;
   let qTimer = null, qStart = 0, qPlaying = false;
   const qKey = () => "quiz-v2-" + qz.week;
   function drawQuiz() {
