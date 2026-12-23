@@ -26,7 +26,10 @@
     PORT: { desc: "Portfolio: projects as holdings", on: ["PERSON"], run: port },
     CN:   { desc: "Company news: articles and writing", on: ["PERSON"], run: cn },
     MSG:  { desc: "Message: email and links", on: ["PERSON"], run: msg },
-    WCLK: { desc: "World clocks and market hours", on: null, run: wclk },
+    WCLK: { desc: "World clock", on: null, run: wclk },
+    TOP:  { desc: "Top stories from Hacker News", on: null, run: top, after: topLoad },
+    GC:   { desc: "Treasury yield curve", on: null, run: gc, after: gcLoad },
+    QUIZ: { desc: "Weekly trivia quiz", on: null, run: quiz, after: quizLoad },
     MENU: { desc: "All functions for the loaded security", on: null, run: menu },
     HELP: { desc: "How to use this terminal", on: null, run: help }
   };
@@ -95,9 +98,161 @@
   }
 
   function wclk() {
-    return `<div class="hdr"><h1>World clocks</h1><span class="fn">WCLK</span><span class="ty">Exchange hours, local time</span></div>
+    return `<div class="hdr"><h1>World clock</h1><span class="fn">WCLK</span><span class="ty">Exchange hours, local time</span></div>
       <div class="big-clocks" id="bigclocks"></div>`;
   }
+
+  // ---- TOP: Hacker News ----
+  const ago = (t) => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "news.ycombinator.com"; } };
+  function top() {
+    return `<div class="hdr"><h1>Top stories</h1><span class="fn">TOP</span><span class="ty">Hacker News · live</span></div>
+      <div id="topbox"><p class="dim">Loading headlines…</p></div>`;
+  }
+  async function topLoad() {
+    const box = $("topbox");
+    try {
+      const ids = (await (await fetch("https://hacker-news.firebaseio.com/v0/topstories.json")).json()).slice(0, 30);
+      const items = await Promise.all(ids.map((id) => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then((r) => r.json())));
+      if (!$("topbox")) return;
+      $("topbox").innerHTML = `<div style="overflow-x:auto"><table class="news"><thead><tr><th>#</th><th>Headline</th><th>Pts</th><th>Age</th><th></th></tr></thead><tbody>${items.filter(Boolean).map((it, i) => {
+        const disc = `https://news.ycombinator.com/item?id=${encodeURIComponent(it.id)}`;
+        return `<tr><td class="dim">${i + 1}</td><td>${link(it.url || disc, it.title)}<div class="dim">${esc(host(it.url || disc))}</div></td><td class="tk">${esc(it.score ?? "")}</td><td class="dim">${esc(ago(it.time))}</td><td>${link(disc, (it.descendants ?? 0) + " cmts")}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+    } catch (e) {
+      if (box) box.innerHTML = `<p class="err">Couldn't reach Hacker News right now. Try again in a minute.</p>`;
+    }
+  }
+
+  // ---- GC: Treasury curve (curve.json is refreshed each weekday by a GitHub Action) ----
+  function gc() {
+    return `<div class="hdr"><h1>US Treasury curve</h1><span class="fn">GC</span><span class="ty">Par yields, %</span></div>
+      <div id="gcbox"><p class="dim">Loading curve…</p></div>`;
+  }
+  async function gcLoad() {
+    const box = $("gcbox");
+    let c;
+    try { const r = await fetch("curve.json", { cache: "no-cache" }); if (!r.ok) throw 0; c = await r.json(); }
+    catch (e) { if (box) box.innerHTML = `<p class="dim">Curve data appears after the first nightly update.</p>`; return; }
+    if (!$("gcbox")) return;
+    const series = [["today", c.today, "var(--acc)"], ["1W ago", c.weekAgo, "var(--key)"], ["1M ago", c.monthAgo, "#6b7079"]].filter((x) => x[1]);
+    const all = series.flatMap((x) => x[1].vals).filter((v) => v != null);
+    const lo = Math.floor(Math.min(...all) * 4) / 4 - 0.25, hi = Math.ceil(Math.max(...all) * 4) / 4 + 0.25;
+    const W = 800, H = 320, L = 50, R = 20, T = 20, B = 40, n = c.tenors.length;
+    const x = (i) => L + (i * (W - L - R)) / (n - 1), y = (v) => T + ((hi - v) * (H - T - B)) / (hi - lo);
+    const grid = []; for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5) grid.push(v);
+    const lines = series.slice().reverse().map(([, s, col]) => {
+      const pts = s.vals.map((v, i) => (v == null ? null : `${x(i)},${y(v)}`)).filter(Boolean).join(" ");
+      return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${col === "var(--acc)" ? 3 : 2}"/>`;
+    }).join("");
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Treasury yield curve chart">
+      ${grid.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" fill="var(--dim)" font-size="13" text-anchor="end">${v.toFixed(1)}</text>`).join("")}
+      ${c.tenors.map((t, i) => `<text x="${x(i)}" y="${H - 14}" fill="var(--dim)" font-size="13" text-anchor="middle">${esc(t)}</text>`).join("")}
+      ${lines}</svg>`;
+    const bp = (a, b) => (a == null || b == null ? "" : Math.round((a - b) * 100));
+    const sign = (v) => (v === "" ? "" : `<span style="color:${v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--dim)"}">${v > 0 ? "+" : ""}${v}</span>`);
+    const rows = c.tenors.map((t, i) => `<tr><td class="tk">${esc(t)}</td><td>${c.today.vals[i] ?? ""}</td><td>${sign(bp(c.today.vals[i], c.weekAgo?.vals[i]))}</td><td>${sign(bp(c.today.vals[i], c.monthAgo?.vals[i]))}</td></tr>`).join("");
+    $("gcbox").innerHTML = `<div class="legend">${series.map(([k, s, col]) => `<span><i style="background:${col}"></i>${esc(k)} · ${esc(s.date)}</span>`).join("")}</div>
+      <div class="chart">${svg}</div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Tenor</th><th>Yield</th><th>1W chg (bp)</th><th>1M chg (bp)</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="sample">Source: ${esc(c.source)}</p>`;
+  }
+
+  // ---- QUIZ: weekly trivia (quiz.json is refreshed each Monday by a GitHub Action) ----
+  let qz = null;
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  function quiz() {
+    qPlaying = false; clearInterval(qTimer);
+    return `<div class="hdr"><h1>Weekly quiz</h1><span class="fn">QUIZ</span><span class="ty" id="qzweek">Ten questions, new every Monday</span></div>
+      <div id="qzbox"><p class="dim">Loading questions…</p></div>`;
+  }
+  function seeded(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
+  async function quizLoad() {
+    if (!qz) {
+      try { const r = await fetch("quiz.json", { cache: "no-cache" }); if (!r.ok) throw 0; qz = await r.json(); }
+      catch (e) {
+        try {
+          const j = await (await fetch("https://opentdb.com/api.php?amount=10&type=multiple&encode=url3986")).json();
+          const d = decodeURIComponent;
+          qz = { week: "live", source: "Open Trivia DB", questions: j.results.map((q) => ({ category: d(q.category), question: d(q.question), correct: d(q.correct_answer), wrong: q.incorrect_answers.map(d) })) };
+        } catch (e2) { if ($("qzbox")) $("qzbox").innerHTML = `<p class="err">Couldn't load this week's quiz. Try again later.</p>`; return; }
+      }
+      qz.questions.forEach((q, i) => { const rnd = seeded(qz.week + i); q.opts = [q.correct, ...q.wrong].map((o) => [rnd(), o]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); });
+    }
+    drawQuiz();
+  }
+  // One question at a time. A correct answer scores 10 to 30 points depending on speed (max 300).
+  const QTIME = 20, QMAX = 30, QMIN = 10;
+  let qTimer = null, qStart = 0, qPlaying = false;
+  const qKey = () => "quiz-v2-" + qz.week;
+  function drawQuiz() {
+    const box = $("qzbox"); if (!box) return;
+    clearInterval(qTimer);
+    if (qz.week !== "live" && $("qzweek")) $("qzweek").textContent = "Week of " + qz.week + " · up to 300 points";
+    const st = store.get(qKey()) || { ans: [] };
+    const total = st.ans.reduce((t, x) => t + x.pts, 0), n = qz.questions.length, i = st.ans.length;
+    const credit = `<p class="sample">Questions from ${link("https://opentdb.com/", "Open Trivia DB")} (CC BY-SA 4.0).</p>`;
+    const pn = $("pname");
+    if (pn) pn.textContent = i >= n ? "QUIZ · Results" : `QUIZ · Question ${i + 1} of ${n}`;
+    if (i >= n) {
+      const right = st.ans.filter((x) => x.pts > 0).length;
+      box.innerHTML = `<div class="final"><b>${total}</b><span>/ ${n * QMAX}</span></div>
+        <p>${right} of ${n} correct. Come back Monday for a new set.</p>
+        <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Pts</th></tr></thead><tbody>${qz.questions.map((q, k) =>
+          `<tr><td class="dim">${k + 1}</td><td>${esc(q.question)}</td><td class="${st.ans[k].pts ? "now" : "dim"}">${esc(q.correct)}</td><td class="tk">${st.ans[k].pts}</td></tr>`).join("")}</tbody></table></div>${credit}`;
+      return;
+    }
+    if (!qPlaying) {
+      if (pn) pn.textContent = "QUIZ · Start";
+      box.innerHTML = `<div class="intro"><p class="qq"><b>${n} questions. ${QTIME} seconds each. Up to ${n * QMAX} points.</b></p>
+        <p>A correct answer is worth up to ${QMAX} points, and the faster you answer, the more you get. The clock only runs while a question is on screen.</p>
+        ${i ? `<p class="dim">You're on question ${i + 1} with ${total} points so far.</p>` : ""}
+        <button type="button" class="next" data-play="1">${i ? "Continue ▸" : "Play ▸"}</button></div>${credit}`;
+      box.querySelector("[data-play]").focus({ preventScroll: true });
+      return;
+    }
+    const q = qz.questions[i];
+    box.innerHTML = `<div class="qhead"><span>Question ${i + 1} of ${n}</span><span>Score <b id="qscore">${total}</b></span></div>
+      <div class="qbar"><i id="qfill"></i></div><p class="dim" id="qpts">${QMAX} points</p>
+      <div class="q"><p class="dim">${esc(q.category)}</p><p class="qq"><b>${esc(q.question)}</b></p>
+      <div class="opts">${q.opts.map((o) => `<button type="button" data-q="${i}" data-a="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>${credit}`;
+    qStart = performance.now();
+    const tick = () => {
+      const left = Math.max(0, QTIME - (performance.now() - qStart) / 1000);
+      const f = $("qfill"), p = $("qpts");
+      if (!f) return clearInterval(qTimer);
+      f.style.width = (left / QTIME) * 100 + "%";
+      p.textContent = left > 0 ? `${qPoints(left)} points · ${Math.ceil(left)}s` : "Time's up";
+      if (left <= 0) answer(i, null);
+    };
+    tick(); qTimer = setInterval(tick, 100);
+  }
+  const qPoints = (left) => Math.round(QMIN + (QMAX - QMIN) * (left / QTIME));
+  function answer(i, a) {
+    clearInterval(qTimer);
+    const st = store.get(qKey()) || { ans: [] };
+    if (st.ans.length !== i) return;
+    const q = qz.questions[i], left = Math.max(0, QTIME - (performance.now() - qStart) / 1000);
+    const pts = a === q.correct && left > 0 ? qPoints(left) : 0;
+    st.ans.push({ a, pts }); store.set(qKey(), st);
+    const sc = $("qscore"); if (sc) sc.textContent = st.ans.reduce((t, x) => t + x.pts, 0);
+    document.querySelectorAll("#qzbox [data-q]").forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.a === q.correct) b.classList.add("right"); else if (b.dataset.a === a) b.classList.add("wrong");
+    });
+    const p = $("qpts"); if (p) p.textContent = pts ? `+${pts} points` : a == null ? "Time's up · 0 points" : "Wrong · 0 points";
+    const nb = document.createElement("button");
+    nb.type = "button"; nb.className = "next"; nb.dataset.next = "1";
+    nb.textContent = i + 1 < qz.questions.length ? "Next question ▸" : "See final score ▸";
+    $("qzbox").querySelector(".q").appendChild(nb); nb.focus();
+  }
+  document.addEventListener("click", (e) => {
+    if (!qz) return;
+    const b = e.target.closest("[data-q]");
+    if (b && !b.disabled) return answer(+b.dataset.q, b.dataset.a);
+    if (e.target.closest("[data-play]")) { qPlaying = true; drawQuiz(); return; }
+    if (e.target.closest("[data-next]")) { drawQuiz(); screen.scrollTop = 0; }
+  });
 
   function menuButtons(list) {
     return `<div class="menu">${list.map((f) => `<button type="button" data-cmd="${f}"><b>${f}</b><span>${esc(FUNCS[f].desc)}</span></button>`).join("")}</div>`;
@@ -144,6 +299,7 @@
     $("pname").textContent = (sec.type === "PERSON" ? sec.name : sec.id) + " " + fn + " · " + f.desc;
     show(f.run(sec));
     if (fn === "WCLK") tick();
+    if (f.after) f.after(sec);
     try { history.replaceState(null, "", "#" + (sec === secs[0] ? "" : sec.id + "-") + fn.toLowerCase()); } catch (e) {}
   }
   const show = (html) => { screen.innerHTML = html; screen.scrollTop = 0; };
@@ -253,23 +409,44 @@
     } catch (e) {}
     return S.quotes[dayIndex() % S.quotes.length];
   }
+  // First visit date, kept only in this visitor's browser.
+  function sinceLine() {
+    let first = null;
+    try {
+      first = localStorage.getItem("evanberg-first-visit");
+      if (!first) {
+        const d = new Date();
+        localStorage.setItem("evanberg-first-visit", `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+        return "Welcome, new visitor.";
+      }
+    } catch (e) { return "Welcome, new visitor."; }
+    const [y, m] = first.split("-").map(Number);
+    const label = new Date(y, m - 1, 1).toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    return `Thank you for being a visitor since ${label}.`;
+  }
   function landing() {
-    loadedEl.textContent = "NO SECURITY";
+    loadedEl.textContent = "READY ▸";
     $("pname").textContent = "Home";
     show(`<div class="landing"><figure><blockquote id="qt">&nbsp;</blockquote><figcaption id="qa"></figcaption></figure>
-      <p class="hint">EVAN PFEIFER DES &lt;GO&gt; &nbsp;·&nbsp; HELP &lt;GO&gt;</p></div>`);
+      <p class="hint">EVAN PFEIFER DES &lt;GO&gt; &nbsp;·&nbsp; HELP &lt;GO&gt;</p>
+      <p class="since">${esc(sinceLine())}</p></div>`);
     input.value = "EVAN PFEIFER DES";
     quote().then((q) => {
       const t = $("qt"), a = $("qa");
       if (!t) return;
-      t.textContent = q.text;
-      a.textContent = "— " + q.author;
-      if (q.source) a.insertAdjacentHTML("beforeend", ` <a class="src" href="https://zenquotes.io/" target="_blank" rel="noopener">via ZenQuotes</a>`);
+      t.textContent = q.text.trim().replace(/^["“]+|["”]+$/g, "");
+      a.innerHTML = "— " + (q.source ? `<a href="https://zenquotes.io/" target="_blank" rel="noopener" title="Quote of the day from ZenQuotes">${esc(q.author)}</a>` : esc(q.author));
     });
   }
 
-  const start = fromHash();
-  if (start) run(start);
-  else landing();
+  const route = () => { const c = fromHash(); if (c) run(c); else landing(); };
+  $("brand").addEventListener("click", (e) => {
+    e.preventDefault();
+    try { history.pushState(null, "", location.pathname); } catch (err) {}
+    landing();
+    input.focus({ preventScroll: true });
+  });
+  addEventListener("popstate", route);
+  route();
   input.focus({ preventScroll: true });
 }
