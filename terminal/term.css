@@ -117,6 +117,15 @@ table.news td:first-child { width: 2.5em; }
 .opts button.wrong { border-color: var(--down); color: var(--down); }
 .opts button:disabled { cursor: default; }
 .score { color: var(--acc); font-weight: 600; margin-top: 16px; }
+.qhead { display: flex; justify-content: space-between; color: var(--dim); }
+.qhead b { color: var(--acc); }
+.qbar { height: 6px; background: #1a1d22; margin: 10px 0 6px; }
+.qbar i { display: block; height: 100%; background: var(--acc); }
+.qq { font-size: 18px; margin: 4px 0 14px; }
+.next { margin-top: 14px; min-height: 44px; padding: 0 18px; background: var(--acc); color: #000; border: 0; font: inherit; font-weight: 600; cursor: pointer; }
+.final { display: flex; align-items: baseline; gap: 10px; margin: 8px 0 6px; }
+.final b { font-size: clamp(48px, 9vw, 88px); line-height: 1; color: var(--acc); }
+.final span { color: var(--dim); font-size: 20px; }
 .err { color: var(--down); }
 
 /* function keys */

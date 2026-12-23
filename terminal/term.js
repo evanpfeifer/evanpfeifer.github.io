@@ -162,7 +162,7 @@
   let qz = null;
   const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   function quiz() {
-    return `<div class="hdr"><h1>Weekly quiz</h1><span class="fn">QUIZ</span><span class="ty" id="qzweek">Five questions, new every Monday</span></div>
+    return `<div class="hdr"><h1>Weekly quiz</h1><span class="fn">QUIZ</span><span class="ty" id="qzweek">Ten questions, new every Monday</span></div>
       <div id="qzbox"><p class="dim">Loading questions…</p></div>`;
   }
   function seeded(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
@@ -171,7 +171,7 @@
       try { const r = await fetch("quiz.json", { cache: "no-cache" }); if (!r.ok) throw 0; qz = await r.json(); }
       catch (e) {
         try {
-          const j = await (await fetch("https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986")).json();
+          const j = await (await fetch("https://opentdb.com/api.php?amount=10&type=multiple&encode=url3986")).json();
           const d = decodeURIComponent;
           qz = { week: "live", source: "Open Trivia DB", questions: j.results.map((q) => ({ category: d(q.category), question: d(q.question), correct: d(q.correct_answer), wrong: q.incorrect_answers.map(d) })) };
         } catch (e2) { if ($("qzbox")) $("qzbox").innerHTML = `<p class="err">Couldn't load this week's quiz. Try again later.</p>`; return; }
@@ -180,26 +180,66 @@
     }
     drawQuiz();
   }
+  // One question at a time. A correct answer scores 10 to 30 points depending on speed (max 300).
+  const QTIME = 20, QMAX = 30, QMIN = 10;
+  let qTimer = null, qStart = 0;
+  const qKey = () => "quiz-v2-" + qz.week;
   function drawQuiz() {
     const box = $("qzbox"); if (!box) return;
-    const key = "quiz-" + qz.week, ans = store.get(key) || {};
-    if (qz.week !== "live" && $("qzweek")) $("qzweek").textContent = "Week of " + qz.week;
-    const done = Object.keys(ans).length, score = qz.questions.filter((q, i) => ans[i] === q.correct).length;
-    box.innerHTML = qz.questions.map((q, i) => {
-      const a = ans[i];
-      return `<div class="q"><p class="dim">${i + 1}. ${esc(q.category)}</p><p><b>${esc(q.question)}</b></p><div class="opts">${q.opts.map((o) => {
-        const cls = a == null ? "" : o === q.correct ? "right" : o === a ? "wrong" : "";
-        return `<button type="button" class="${cls}" data-q="${i}" data-a="${esc(o)}" ${a != null ? "disabled" : ""}>${esc(o)}</button>`;
-      }).join("")}</div></div>`;
-    }).join("") + `<p class="score">${done === qz.questions.length ? `Final score: ${score} / ${qz.questions.length}` : `Score: ${score} / ${done} answered`}</p>
-      <p class="sample">Questions from ${link("https://opentdb.com/", "Open Trivia DB")} (CC BY-SA 4.0).</p>`;
+    clearInterval(qTimer);
+    if (qz.week !== "live" && $("qzweek")) $("qzweek").textContent = "Week of " + qz.week + " · up to 300 points";
+    const st = store.get(qKey()) || { ans: [] };
+    const total = st.ans.reduce((t, x) => t + x.pts, 0), n = qz.questions.length, i = st.ans.length;
+    const credit = `<p class="sample">Questions from ${link("https://opentdb.com/", "Open Trivia DB")} (CC BY-SA 4.0).</p>`;
+    const pn = $("pname");
+    if (pn) pn.textContent = i >= n ? "QUIZ · Results" : `QUIZ · Question ${i + 1} of ${n}`;
+    if (i >= n) {
+      const right = st.ans.filter((x) => x.pts > 0).length;
+      box.innerHTML = `<div class="final"><b>${total}</b><span>/ ${n * QMAX}</span></div>
+        <p>${right} of ${n} correct. Come back Monday for a new set.</p>
+        <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Question</th><th>Answer</th><th>Pts</th></tr></thead><tbody>${qz.questions.map((q, k) =>
+          `<tr><td class="dim">${k + 1}</td><td>${esc(q.question)}</td><td class="${st.ans[k].pts ? "now" : "dim"}">${esc(q.correct)}</td><td class="tk">${st.ans[k].pts}</td></tr>`).join("")}</tbody></table></div>${credit}`;
+      return;
+    }
+    const q = qz.questions[i];
+    box.innerHTML = `<div class="qhead"><span>Question ${i + 1} of ${n}</span><span>Score <b>${total}</b></span></div>
+      <div class="qbar"><i id="qfill"></i></div><p class="dim" id="qpts">${QMAX} points</p>
+      <div class="q"><p class="dim">${esc(q.category)}</p><p class="qq"><b>${esc(q.question)}</b></p>
+      <div class="opts">${q.opts.map((o) => `<button type="button" data-q="${i}" data-a="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>${credit}`;
+    qStart = performance.now();
+    const tick = () => {
+      const left = Math.max(0, QTIME - (performance.now() - qStart) / 1000);
+      const f = $("qfill"), p = $("qpts");
+      if (!f) return clearInterval(qTimer);
+      f.style.width = (left / QTIME) * 100 + "%";
+      p.textContent = left > 0 ? `${qPoints(left)} points · ${Math.ceil(left)}s` : "Time's up";
+      if (left <= 0) answer(i, null);
+    };
+    tick(); qTimer = setInterval(tick, 100);
+  }
+  const qPoints = (left) => Math.round(QMIN + (QMAX - QMIN) * (left / QTIME));
+  function answer(i, a) {
+    clearInterval(qTimer);
+    const st = store.get(qKey()) || { ans: [] };
+    if (st.ans.length !== i) return;
+    const q = qz.questions[i], left = Math.max(0, QTIME - (performance.now() - qStart) / 1000);
+    const pts = a === q.correct && left > 0 ? qPoints(left) : 0;
+    st.ans.push({ a, pts }); store.set(qKey(), st);
+    document.querySelectorAll("#qzbox [data-q]").forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.a === q.correct) b.classList.add("right"); else if (b.dataset.a === a) b.classList.add("wrong");
+    });
+    const p = $("qpts"); if (p) p.textContent = pts ? `+${pts} points` : a == null ? "Time's up · 0 points" : "Wrong · 0 points";
+    const nb = document.createElement("button");
+    nb.type = "button"; nb.className = "next"; nb.dataset.next = "1";
+    nb.textContent = i + 1 < qz.questions.length ? "Next question ▸" : "See final score ▸";
+    $("qzbox").querySelector(".q").appendChild(nb); nb.focus();
   }
   document.addEventListener("click", (e) => {
+    if (!qz) return;
     const b = e.target.closest("[data-q]");
-    if (!b || !qz) return;
-    const key = "quiz-" + qz.week, ans = store.get(key) || {};
-    if (ans[b.dataset.q] == null) { ans[b.dataset.q] = b.dataset.a; store.set(key, ans); }
-    drawQuiz();
+    if (b && !b.disabled) return answer(+b.dataset.q, b.dataset.a);
+    if (e.target.closest("[data-next]")) { drawQuiz(); screen.scrollTop = 0; }
   });
 
   function menuButtons(list) {

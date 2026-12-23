@@ -1,9 +1,9 @@
-// Fetches five trivia questions from Open Trivia DB and writes quiz.json.
+// Fetches ten trivia questions from Open Trivia DB and writes quiz.json.
 // Run weekly by .github/workflows/weekly-quiz.yml. Usage: node scripts/fetch-quiz.mjs [outfile]
 import { writeFileSync } from "node:fs";
 
 const out = process.argv[2] || "quiz.json";
-const r = await fetch("https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986");
+const r = await fetch("https://opentdb.com/api.php?amount=10&type=multiple&encode=url3986");
 if (!r.ok) throw new Error(`Open Trivia DB: HTTP ${r.status}`);
 const j = await r.json();
 if (j.response_code !== 0 || !j.results?.length) throw new Error(`Open Trivia DB response_code ${j.response_code}`);
