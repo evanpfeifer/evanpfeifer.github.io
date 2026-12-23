@@ -1,0 +1,116 @@
+{
+  "week": "2026-12-21",
+  "source": "Open Trivia DB",
+  "questions": [
+    {
+      "category": "General Knowledge",
+      "difficulty": "easy",
+      "question": "Which is the capital of Spain?",
+      "correct": "Madrid",
+      "wrong": [
+        "Paris",
+        "Barcelona",
+        "Lisboa"
+      ]
+    },
+    {
+      "category": "Entertainment: Music",
+      "difficulty": "hard",
+      "question": "Björk's \"Unison\" contains a sample of which Oval song?",
+      "correct": "Aero Deck",
+      "wrong": [
+        "Textuell",
+        "Panorama",
+        "Do While"
+      ]
+    },
+    {
+      "category": "General Knowledge",
+      "difficulty": "medium",
+      "question": "What year was Apple Inc. founded?",
+      "correct": "1976",
+      "wrong": [
+        "1978",
+        "1980",
+        "1974"
+      ]
+    },
+    {
+      "category": "History",
+      "difficulty": "medium",
+      "question": "What was the bloodiest single-day battle during the American Civil War?",
+      "correct": "The Battle of Antietam",
+      "wrong": [
+        "The Siege of Vicksburg",
+        "The Battle of Gettysburg",
+        "The Battles of Chancellorsville"
+      ]
+    },
+    {
+      "category": "Entertainment: Film",
+      "difficulty": "hard",
+      "question": "Which movie did NOT feature the late actor John Candy?",
+      "correct": "Ghostbusters",
+      "wrong": [
+        "Little Shop Of Horrors",
+        "Home Alone",
+        "Planes Trains and Automobiles"
+      ]
+    },
+    {
+      "category": "General Knowledge",
+      "difficulty": "easy",
+      "question": "When was Pong released?",
+      "correct": "November 29, 1972",
+      "wrong": [
+        "March 29, 2017",
+        "November 29, 1970",
+        "December 14, 1974"
+      ]
+    },
+    {
+      "category": "Entertainment: Film",
+      "difficulty": "medium",
+      "question": "Which movie of film director Stanley Kubrick is known to be an adaptation of a Stephen King novel?",
+      "correct": "The Shining",
+      "wrong": [
+        "2001: A Space Odyssey",
+        " Dr. Strangelove ",
+        "Eyes Wide Shut"
+      ]
+    },
+    {
+      "category": "Geography",
+      "difficulty": "easy",
+      "question": "Greenland is a part of which kingdom?",
+      "correct": "Denmark",
+      "wrong": [
+        "Sweden",
+        "Norway",
+        "United Kingdom"
+      ]
+    },
+    {
+      "category": "Entertainment: Video Games",
+      "difficulty": "medium",
+      "question": "Who is the main protagonist of \"Ace Combat Zero: The Belkan War\"?",
+      "correct": "Cipher",
+      "wrong": [
+        "Mobius 1",
+        "Blaze",
+        "Pixy"
+      ]
+    },
+    {
+      "category": "Sports",
+      "difficulty": "hard",
+      "question": "Which male player won the gold medal of table tennis singles in 2016 Olympics Games?",
+      "correct": "Ma Long (China)",
+      "wrong": [
+        "Zhang Jike (China)",
+        "Jun Mizutani (Japan)",
+        "Vladimir Samsonov (Belarus)"
+      ]
+    }
+  ]
+}
