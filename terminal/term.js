@@ -26,7 +26,7 @@
     PORT: { desc: "Portfolio: projects as holdings", on: ["PERSON"], run: port },
     CN:   { desc: "Company news: articles and writing", on: ["PERSON"], run: cn },
     MSG:  { desc: "Message: email and links", on: ["PERSON"], run: msg },
-    WCLK: { desc: "World clocks and market hours", on: null, run: wclk },
+    WCLK: { desc: "World clock and market hours", on: null, run: wclk },
     MENU: { desc: "All functions for the loaded security", on: null, run: menu },
     HELP: { desc: "How to use this terminal", on: null, run: help }
   };
@@ -95,7 +95,7 @@
   }
 
   function wclk() {
-    return `<div class="hdr"><h1>World clocks</h1><span class="fn">WCLK</span><span class="ty">Exchange hours, local time</span></div>
+    return `<div class="hdr"><h1>World clock</h1><span class="fn">WCLK</span><span class="ty">Exchange hours, local time</span></div>
       <div class="big-clocks" id="bigclocks"></div>`;
   }
 
