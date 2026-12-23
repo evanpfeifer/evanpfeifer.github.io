@@ -27,6 +27,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 #brand { color: var(--dim); letter-spacing: .02em; text-decoration: none; }
 #brand:hover { color: var(--ink); }
 #brand b { color: var(--acc); font-weight: 600; }
+#brand:hover b { color: #ffb45e; }
 #clocks { display: flex; flex-wrap: wrap; gap: 4px 18px; }
 .clk { display: flex; gap: 6px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .clk span { color: var(--dim); font-size: 13px; }
