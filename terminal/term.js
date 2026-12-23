@@ -334,17 +334,21 @@
     ac.hidden = !items.length;
     ac.innerHTML = items.map((it, i) => `<li role="option" data-i="${i}" aria-selected="${i === sel}"><b>${esc(it.label)}</b><span>${esc(it.desc)}</span></li>`).join("");
   }
+  // On touch screens, keep the on-screen keyboard down unless the visitor taps the command line.
+  const touch = matchMedia("(pointer: coarse)").matches;
+  const focusInput = () => { if (!touch) input.focus({ preventScroll: true }); };
   function pick(i, go) {
     const it = items[i];
     if (!it) return;
     input.value = it.val;
     items = []; draw();
-    if (go && it.go) submit();
+    if (go && (it.go || touch)) submit();
     else { input.focus(); suggest(); }
   }
   function submit() {
     const v = input.value;
     input.value = ""; items = []; draw();
+    if (touch) input.blur();
     run(v);
   }
 
@@ -364,7 +368,7 @@
   // clickable commands anywhere on screen
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-cmd]");
-    if (el) { run(el.dataset.cmd); input.focus({ preventScroll: true }); }
+    if (el) { run(el.dataset.cmd); if (touch) input.blur(); else focusInput(); }
   });
 
   // ---- function keys ----
@@ -445,9 +449,9 @@
     e.preventDefault();
     try { history.pushState(null, "", location.pathname); } catch (err) {}
     landing();
-    input.focus({ preventScroll: true });
+    focusInput();
   });
   addEventListener("popstate", route);
   route();
-  input.focus({ preventScroll: true });
+  focusInput();
 }
