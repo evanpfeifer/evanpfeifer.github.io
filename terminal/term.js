@@ -268,8 +268,14 @@
     });
   }
 
-  const start = fromHash();
-  if (start) run(start);
-  else landing();
+  const route = () => { const c = fromHash(); if (c) run(c); else landing(); };
+  $("brand").addEventListener("click", (e) => {
+    e.preventDefault();
+    try { history.pushState(null, "", location.pathname); } catch (err) {}
+    landing();
+    input.focus({ preventScroll: true });
+  });
+  addEventListener("popstate", route);
+  route();
   input.focus({ preventScroll: true });
 }
