@@ -103,6 +103,21 @@ td.now { color: var(--up); }
 .landing figcaption { color: var(--acc); }
 .landing .src { color: #5c6169; font-size: 12px; margin-left: 8px; }
 .landing .hint { color: #5c6169; font-size: 13px; }
+.tabs { display: flex; gap: 2px; margin-bottom: 14px; }
+.tabs button, .opts button { min-height: 44px; padding: 0 16px; background: var(--panel); color: var(--ink); border: 1px solid var(--line); font: inherit; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--key); color: #000; border-color: var(--key); font-weight: 600; }
+table.news td:first-child { width: 2.5em; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-bottom: 8px; color: var(--dim); font-size: 13px; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 6px; }
+.q { padding: 14px 0; border-bottom: 1px solid #181b21; }
+.q p { margin-bottom: 6px; }
+.opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
+.opts button { text-align: left; padding: 10px 14px; }
+.opts button:not(:disabled):hover { border-color: var(--acc); }
+.opts button.right { border-color: var(--up); color: var(--up); }
+.opts button.wrong { border-color: var(--down); color: var(--down); }
+.opts button:disabled { cursor: default; }
+.score { color: var(--acc); font-weight: 600; margin-top: 16px; }
 .err { color: var(--down); }
 
 /* function keys */

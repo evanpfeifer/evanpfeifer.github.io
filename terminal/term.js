@@ -27,6 +27,9 @@
     CN:   { desc: "Company news: articles and writing", on: ["PERSON"], run: cn },
     MSG:  { desc: "Message: email and links", on: ["PERSON"], run: msg },
     WCLK: { desc: "World clock", on: null, run: wclk },
+    TOP:  { desc: "Top stories from Hacker News", on: null, run: top, after: topLoad },
+    GC:   { desc: "Treasury yield curve", on: null, run: gc, after: gcLoad },
+    QUIZ: { desc: "Weekly trivia quiz", on: null, run: quiz, after: quizLoad },
     MENU: { desc: "All functions for the loaded security", on: null, run: menu },
     HELP: { desc: "How to use this terminal", on: null, run: help }
   };
@@ -99,6 +102,113 @@
       <div class="big-clocks" id="bigclocks"></div>`;
   }
 
+  // ---- TOP: Hacker News ----
+  const ago = (t) => { const m = Math.max(1, Math.round((Date.now() / 1000 - t) / 60)); return m < 60 ? m + "m" : m < 1440 ? Math.round(m / 60) + "h" : Math.round(m / 1440) + "d"; };
+  const host = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch (e) { return "news.ycombinator.com"; } };
+  const FEEDS = { top: "topstories", new: "newstories", best: "beststories" };
+  let feed = "top";
+  function top() {
+    return `<div class="hdr"><h1>Top stories</h1><span class="fn">TOP</span><span class="ty">Hacker News · live</span></div>
+      <div class="tabs">${Object.keys(FEEDS).map((k) => `<button type="button" data-feed="${k}" aria-pressed="${k === feed}">${k.toUpperCase()}</button>`).join("")}</div>
+      <div id="topbox"><p class="dim">Loading headlines…</p></div>`;
+  }
+  async function topLoad() {
+    const box = $("topbox");
+    try {
+      const ids = (await (await fetch(`https://hacker-news.firebaseio.com/v0/${FEEDS[feed]}.json`)).json()).slice(0, 20);
+      const items = await Promise.all(ids.map((id) => fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).then((r) => r.json())));
+      if (!$("topbox")) return;
+      $("topbox").innerHTML = `<div style="overflow-x:auto"><table class="news"><thead><tr><th>#</th><th>Headline</th><th>Pts</th><th>Age</th><th></th></tr></thead><tbody>${items.filter(Boolean).map((it, i) => {
+        const disc = `https://news.ycombinator.com/item?id=${encodeURIComponent(it.id)}`;
+        return `<tr><td class="dim">${i + 1}</td><td>${link(it.url || disc, it.title)}<div class="dim">${esc(host(it.url || disc))}</div></td><td class="tk">${esc(it.score ?? "")}</td><td class="dim">${esc(ago(it.time))}</td><td>${link(disc, (it.descendants ?? 0) + " cmts")}</td></tr>`;
+      }).join("")}</tbody></table></div>`;
+    } catch (e) {
+      if (box) box.innerHTML = `<p class="err">Couldn't reach Hacker News right now. Try again in a minute.</p>`;
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-feed]");
+    if (b) { feed = b.dataset.feed; show(top()); topLoad(); }
+  });
+
+  // ---- GC: Treasury curve (curve.json is refreshed each weekday by a GitHub Action) ----
+  function gc() {
+    return `<div class="hdr"><h1>US Treasury curve</h1><span class="fn">GC</span><span class="ty">Par yields, %</span></div>
+      <div id="gcbox"><p class="dim">Loading curve…</p></div>`;
+  }
+  async function gcLoad() {
+    const box = $("gcbox");
+    let c;
+    try { const r = await fetch("curve.json", { cache: "no-cache" }); if (!r.ok) throw 0; c = await r.json(); }
+    catch (e) { if (box) box.innerHTML = `<p class="dim">Curve data appears after the first nightly update.</p>`; return; }
+    if (!$("gcbox")) return;
+    const series = [["today", c.today, "var(--acc)"], ["1W ago", c.weekAgo, "var(--key)"], ["1M ago", c.monthAgo, "#6b7079"]].filter((x) => x[1]);
+    const all = series.flatMap((x) => x[1].vals).filter((v) => v != null);
+    const lo = Math.floor(Math.min(...all) * 4) / 4 - 0.25, hi = Math.ceil(Math.max(...all) * 4) / 4 + 0.25;
+    const W = 800, H = 320, L = 50, R = 20, T = 20, B = 40, n = c.tenors.length;
+    const x = (i) => L + (i * (W - L - R)) / (n - 1), y = (v) => T + ((hi - v) * (H - T - B)) / (hi - lo);
+    const grid = []; for (let v = Math.ceil(lo * 2) / 2; v <= hi; v += 0.5) grid.push(v);
+    const lines = series.slice().reverse().map(([, s, col]) => {
+      const pts = s.vals.map((v, i) => (v == null ? null : `${x(i)},${y(v)}`)).filter(Boolean).join(" ");
+      return `<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="${col === "var(--acc)" ? 3 : 2}"/>`;
+    }).join("");
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Treasury yield curve chart">
+      ${grid.map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 8}" y="${y(v) + 4}" fill="var(--dim)" font-size="13" text-anchor="end">${v.toFixed(1)}</text>`).join("")}
+      ${c.tenors.map((t, i) => `<text x="${x(i)}" y="${H - 14}" fill="var(--dim)" font-size="13" text-anchor="middle">${esc(t)}</text>`).join("")}
+      ${lines}</svg>`;
+    const bp = (a, b) => (a == null || b == null ? "" : Math.round((a - b) * 100));
+    const sign = (v) => (v === "" ? "" : `<span style="color:${v > 0 ? "var(--up)" : v < 0 ? "var(--down)" : "var(--dim)"}">${v > 0 ? "+" : ""}${v}</span>`);
+    const rows = c.tenors.map((t, i) => `<tr><td class="tk">${esc(t)}</td><td>${c.today.vals[i] ?? ""}</td><td>${sign(bp(c.today.vals[i], c.weekAgo?.vals[i]))}</td><td>${sign(bp(c.today.vals[i], c.monthAgo?.vals[i]))}</td></tr>`).join("");
+    $("gcbox").innerHTML = `<div class="legend">${series.map(([k, s, col]) => `<span><i style="background:${col}"></i>${esc(k)} · ${esc(s.date)}</span>`).join("")}</div>
+      <div class="chart">${svg}</div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Tenor</th><th>Yield</th><th>1W chg (bp)</th><th>1M chg (bp)</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="sample">Source: ${esc(c.source)}</p>`;
+  }
+
+  // ---- QUIZ: weekly trivia (quiz.json is refreshed each Monday by a GitHub Action) ----
+  let qz = null;
+  const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  function quiz() {
+    return `<div class="hdr"><h1>Weekly quiz</h1><span class="fn">QUIZ</span><span class="ty" id="qzweek">Five questions, new every Monday</span></div>
+      <div id="qzbox"><p class="dim">Loading questions…</p></div>`;
+  }
+  function seeded(str) { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); }
+  async function quizLoad() {
+    if (!qz) {
+      try { const r = await fetch("quiz.json", { cache: "no-cache" }); if (!r.ok) throw 0; qz = await r.json(); }
+      catch (e) {
+        try {
+          const j = await (await fetch("https://opentdb.com/api.php?amount=5&type=multiple&encode=url3986")).json();
+          const d = decodeURIComponent;
+          qz = { week: "live", source: "Open Trivia DB", questions: j.results.map((q) => ({ category: d(q.category), question: d(q.question), correct: d(q.correct_answer), wrong: q.incorrect_answers.map(d) })) };
+        } catch (e2) { if ($("qzbox")) $("qzbox").innerHTML = `<p class="err">Couldn't load this week's quiz. Try again later.</p>`; return; }
+      }
+      qz.questions.forEach((q, i) => { const rnd = seeded(qz.week + i); q.opts = [q.correct, ...q.wrong].map((o) => [rnd(), o]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); });
+    }
+    drawQuiz();
+  }
+  function drawQuiz() {
+    const box = $("qzbox"); if (!box) return;
+    const key = "quiz-" + qz.week, ans = store.get(key) || {};
+    if (qz.week !== "live" && $("qzweek")) $("qzweek").textContent = "Week of " + qz.week;
+    const done = Object.keys(ans).length, score = qz.questions.filter((q, i) => ans[i] === q.correct).length;
+    box.innerHTML = qz.questions.map((q, i) => {
+      const a = ans[i];
+      return `<div class="q"><p class="dim">${i + 1}. ${esc(q.category)}</p><p><b>${esc(q.question)}</b></p><div class="opts">${q.opts.map((o) => {
+        const cls = a == null ? "" : o === q.correct ? "right" : o === a ? "wrong" : "";
+        return `<button type="button" class="${cls}" data-q="${i}" data-a="${esc(o)}" ${a != null ? "disabled" : ""}>${esc(o)}</button>`;
+      }).join("")}</div></div>`;
+    }).join("") + `<p class="score">${done === qz.questions.length ? `Final score: ${score} / ${qz.questions.length}` : `Score: ${score} / ${done} answered`}</p>
+      <p class="sample">Questions from ${link("https://opentdb.com/", "Open Trivia DB")} (CC BY-SA 4.0).</p>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-q]");
+    if (!b || !qz) return;
+    const key = "quiz-" + qz.week, ans = store.get(key) || {};
+    if (ans[b.dataset.q] == null) { ans[b.dataset.q] = b.dataset.a; store.set(key, ans); }
+    drawQuiz();
+  });
+
   function menuButtons(list) {
     return `<div class="menu">${list.map((f) => `<button type="button" data-cmd="${f}"><b>${f}</b><span>${esc(FUNCS[f].desc)}</span></button>`).join("")}</div>`;
   }
@@ -144,6 +254,7 @@
     $("pname").textContent = (sec.type === "PERSON" ? sec.name : sec.id) + " " + fn + " · " + f.desc;
     show(f.run(sec));
     if (fn === "WCLK") tick();
+    if (f.after) f.after(sec);
     try { history.replaceState(null, "", "#" + (sec === secs[0] ? "" : sec.id + "-") + fn.toLowerCase()); } catch (e) {}
   }
   const show = (html) => { screen.innerHTML = html; screen.scrollTop = 0; };
