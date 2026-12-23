@@ -254,7 +254,7 @@
     return S.quotes[dayIndex() % S.quotes.length];
   }
   function landing() {
-    loadedEl.textContent = "LOAD SECURITY ▸";
+    loadedEl.textContent = "READY ▸";
     $("pname").textContent = "Home";
     show(`<div class="landing"><figure><blockquote id="qt">&nbsp;</blockquote><figcaption id="qa"></figcaption></figure>
       <p class="hint">EVAN PFEIFER DES &lt;GO&gt; &nbsp;·&nbsp; HELP &lt;GO&gt;</p></div>`);
